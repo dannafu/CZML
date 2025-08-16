@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CZML – Ciudades de Colombia</title>
+
+  <!-- CesiumJS -->
+  <link href="https://cesium.com/downloads/cesiumjs/releases/1.120/Build/Cesium/Widgets/widgets.css" rel="stylesheet">
+  <script src="https://cesium.com/downloads/cesiumjs/releases/1.120/Build/Cesium/Cesium.js"></script>
+
+  <style>
+    html, body, #cesiumContainer { width:100%; height:100%; margin:0; padding:0; }
+  </style>
+</head>
+<body>
+  <div id="cesiumContainer"></div>
+
+  <script>
+    // 1) Viewer
+    const viewer = new Cesium.Viewer("cesiumContainer", {
+      animation: true,
+      timeline: true,
+      baseLayerPicker: true
+      // Nota: sin token Ion; usa la imagen base por defecto. (Terreno mundial requeriría token)
+    });
+
+    // 2) Rango temporal común y velocidad
+    const start = "2025-08-17T00:00:00Z";
+    const stop  = "2025-08-18T00:00:00Z";
+
+    // 3) CZML
+    const czml = [
+      {
+        "id": "document",
+        "name": "Formas por ciudad (intervalos)",
+        "version": "1.0",
+        "clock": {
+          "interval": `${start}/${stop}`,
+          "currentTime": start,
+          "multiplier": 9000,         // velocidad de animación
+          "range": "CLAMPED",
+          "step": "SYSTEM_CLOCK_MULTIPLIER"
+        }
+      },
+
+      /* BOGOTÁ — ELIPSE (00:00–06:00 UTC) */
+      {
+        "id": "bogota-ellipse",
+        "name": "Bogotá (Elipse)",
+        "availability": "2025-08-17T00:00:00Z/2025-08-17T06:00:00Z",
+        "position": { "cartographicDegrees": [-74.0721, 4.7110, 0] },
+        "label": {
+          "text": "Bogotá (Elipse)",
+          "font": "17pt Segoe UI",
+          "fillColor": {"rgba":[255,255,255,255]},
+          "pixelOffset": {"cartesian2":[0,-35]}
+        },
+        "ellipse": {
+          "semiMajorAxis": 12000,
+          "semiMinorAxis": 8000,
+          "height": 0,
+          "extrudedHeight": 2500,
+          "material": { "solidColor": { "color": { "rgba": [178,34,34,190] } } },  // rojo
+          "outline": true,
+          "outlineColor": { "rgba": [0,255,0,255] } // verde, como en tu captura
+        }
+      },
+
+      /* MEDELLÍN — CAJA (06:00–12:00 UTC) */
+      {
+        "id": "medellin-box",
+        "name": "Medellín (Box)",
+        "availability": "2025-08-17T06:00:00Z/2025-08-17T12:00:00Z",
+        "position": { "cartographicDegrees": [-75.5812, 6.2442, 6000] }, // centro a 6 km para que se vea completa
+        "label": {
+          "text": "Medellín (Box)",
+          "font": "17pt Segoe UI",
+          "fillColor": {"rgba":[255,255,255,255]},
+          "pixelOffset": {"cartesian2":[0,-35]}
+        },
+        "box": {
+          "dimensions": { "cartesian": [20000, 20000, 12000] },
+          "material": { "solidColor": { "color": { "rgba": [0,102,204,190] } } },   // azul
+          "outline": true,
+          "outlineColor": { "rgba": [255,255,255,255] }
+        }
+      },
+
+      /* CALI — CILINDRO (12:00–18:00 UTC) */
+      {
+        "id": "cali-cylinder",
+        "name": "Cali (Cilindro)",
+        "availability": "2025-08-17T12:00:00Z/2025-08-17T18:00:00Z",
+        "position": { "cartographicDegrees": [-76.5320, 3.4516, 6000] },
+        "label": {
+          "text": "Cali (Cilindro)",
+          "font": "17pt Segoe UI",
+          "fillColor": {"rgba":[255,255,255,255]},
+          "pixelOffset": {"cartesian2":[0,-35]}
+        },
+        "cylinder": {
+          "length": 12000,
+          "topRadius": 6000,
+          "bottomRadius": 6000,
+          "material": { "solidColor": { "color": { "rgba": [34,139,34,190] } } },   // verde
+          "outline": true,
+          "outlineColor": { "rgba": [255,255,255,255] }
+        }
+      },
+
+      /* BARRANQUILLA — POLÍGONO (18:00–24:00 UTC) */
+      {
+        "id": "baq-polygon",
+        "name": "Barranquilla (Polígono)",
+        "availability": "2025-08-17T18:00:00Z/2025-08-18T00:00:00Z",
+        "label": {
+          "text": "Barranquilla (Polígono)",
+          "font": "17pt Segoe UI",
+          "fillColor": {"rgba":[255,255,255,255]},
+          "pixelOffset": {"cartesian2":[0,-35]}
+        },
+        /* Rombo alrededor del centro de la ciudad */
+        "polygon": {
+          "positions": {
+            "cartographicDegrees": [
+              -74.7964, 10.9639+0.30, 0,   // norte
+              -74.7964-0.30, 10.9639, 0,   // oeste
+              -74.7964, 10.9639-0.30, 0,   // sur
+              -74.7964+0.30, 10.9639, 0    // este
+            ]
+          },
+          "height": 0,
+          "extrudedHeight": 3000,
+          "material": { "solidColor": { "color": { "rgba": [255,215,0,190] } } },    // amarillo
+          "outline": true,
+          "outlineColor": { "rgba": [0,0,0,255] }
+        },
+        "position": { "cartographicDegrees": [-74.7964, 10.9639, 0] } // para ubicar el label
+      }
+    ];
+
+    // 4) Cargar CZML y encuadrar
+    viewer.dataSources.add(Cesium.CzmlDataSource.load(czml)).then(ds => {
+      viewer.clock.shouldAnimate = true;
+      viewer.zoomTo(ds);
+    });
+
+    // (Opcional) Límites iniciales de vista sobre Colombia
+    Cesium.Camera.DEFAULT_VIEW_RECTANGLE = Cesium.Rectangle.fromDegrees(-79, -4, -66, 13);
+  </script>
+</body>
+</html>
